@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atención a Clientes - Funeraria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'lat-black': '#1a1a1a',
+                        'lat-gold': '#d4af37',
+                        'lat-white': '#f5f5f5',
+                        'lat-gray': '#e5e7eb',
+                        'accent-green': '#34d399',
+                        'accent-red': '#ef4444',
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                        'script': ['"Pinyon Script"', 'cursive'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f5f5f5;
+        }
+        .container-fluid {
+            max-width: 1280px;
+        }
+        .tab-link {
+            transition: all 0.3s ease;
+        }
+        .tab-link.active {
+            border-bottom-width: 2px;
+            border-color: #d4af37;
+            color: #d4af37;
+            font-weight: 600;
+        }
+        .required-field::after {
+            content: " *";
+            color: #ef4444;
+        }
+        .form-input, .form-select, .form-textarea {
+            @apply w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-lat-gold focus:border-transparent transition-all;
+        }
+        .invalid-input {
+            border-color: #ef4444 !important;
+        }
+        .invalid-feedback {
+            @apply text-sm text-accent-red mt-1 hidden;
+        }
+        .section-title {
+            @apply text-xl font-bold border-b-2 border-lat-gold pb-2 mb-6 text-lat-black;
+        }
+        .folio-display {
+            @apply bg-gray-100 text-center p-4 rounded-md shadow-inner mt-4 mb-8;
+        }
+        .btn-primary {
+            @apply bg-lat-gold text-lat-black font-semibold py-2 px-6 rounded-full shadow-md hover:bg-opacity-90 transition duration-300 flex items-center justify-center;
+        }
+        .btn-secondary {
+            @apply bg-lat-black text-lat-white font-semibold py-2 px-6 rounded-full shadow-md hover:bg-opacity-80 transition duration-300 flex items-center justify-center;
+        }
+        .btn-action {
+            @apply min-w-[150px] mx-1 my-2;
+        }
+        .no-print {
+            @media print {
+                display: none !important;
+            }
+        }
+        .print-area {
+            @media print {
+                display: block;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body class="bg-lat-white">
+
+<div class="container-fluid mx-auto px-4 py-8">
+    <div class="flex flex-col md:flex-row items-center justify-between mb-8">
+        <div class="text-center md:text-left">
+            <h1 class="text-3xl md:text-4xl text-lat-black font-bold mb-2">
+                <i class="fas fa-heartbeat text-lat-gold mr-3"></i>Atención a Clientes
+            </h1>
+            <p class="text-lat-black text-opacity-80">Registro completo de servicios funerarios.</p>
+        </div>
+        <div class="mt-4 md:mt-0 text-center">
+            <div class="text-4xl text-lat-gold font-script">Latinoamericana</div>
+            <div class="text-lg text-lat-gold font-script">Recinto Funeral</div>
+        </div>
+    </div>
+    <div class="folio-display no-print">
+        <p class="text-sm text-lat-black">FOLIO ASIGNADO:</p>
+        <h3 id="folioGenerado" class="text-2xl text-lat-gold font-bold">Aún no se ha asignado un folio</h3>
+    </div>
+    <div class="bg-white rounded-lg shadow-xl overflow-hidden print-area">
+        <ul id="tab-nav" class="flex flex-wrap text-center border-b border-lat-gray no-print">
+             <li class="w-1/2 md:w-auto flex-1">
+                <button class="tab-link active inline-block p-4 border-b-2 border-transparent hover:border-lat-gold focus:outline-none w-full" data-tab-index="0">
+                    <i class="fas fa-user mr-2"></i>Datos Personales
+                </button>
+            </li>
+            <li class="w-1/2 md:w-auto flex-1">
+                <button class="tab-link inline-block p-4 border-b-2 border-transparent hover:border-lat-gold focus:outline-none w-full" data-tab-index="1">
+                    <i class="fas fa-file-contract mr-2"></i>Datos del Servicio
+                </button>
+            </li>
+            <li class="w-1/2 md:w-auto flex-1">
+                <button class="tab-link inline-block p-4 border-b-2 border-transparent hover:border-lat-gold focus:outline-none w-full" data-tab-index="2">
+                    <i class="fas fa-church mr-2"></i>Datos de Velación
+                </button>
+            </li>
+            <li class="w-1/2 md:w-auto flex-1">
+                <button class="tab-link inline-block p-4 border-b-2 border-transparent hover:border-lat-gold focus:outline-none w-full" data-tab-index="3">
+                    <i class="fas fa-monument mr-2"></i>Destino Final
+                </button>
+            </li>
+            <li class="w-full md:w-auto flex-1">
+                <button class="tab-link inline-block p-4 border-b-2 border-transparent hover:border-lat-gold focus:outline-none w-full" data-tab-index="4">
+                    <i class="fas fa-plus-circle mr-2"></i>Servicios Adicionales
+                </button>
+            </li>
+        </ul>
+
+        <form id="mainForm" class="p-6 md:p-10" novalidate>
+            <div id="modulo1" class="tab-content block">
+                 <h2 class="section-title">Datos Personales</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="md:col-span-3">
+                        <h3 class="font-semibold text-lg text-lat-gold mb-4">Datos del Fallecido</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block mb-2 required-field">Fecha de Atención</label>
+                                <input type="date" name="fechaAtencion" class="form-input" required>
+                                <div class="invalid-feedback">Este campo es requerido.</div>
+                            </div>
+                            <div>
+                                <label class="block mb-2 required-field">Nombre del Finado</label>
+                                <input type="text" name="nombreFinado" class="form-input" required>
+                                <div class="invalid-feedback">Este campo es requerido.</div>
+                            </div>
+                            <div>
+                                <label class="block mb-2 required-field">Lugar de Defunción</label>
+                                <select name="lugarDefuncion" class="form-select" required>
+                                    <option value="">Seleccione...</option>
+                                    <option>Clínica IMSS</option>
+                                    <option>Hospital General</option>
+                                    <option>ISSSTE</option>
+                                    <option>ISSSTECALI</option>
+                                    <option>OTRO</option>
+                                </select>
+                                <div class="invalid-feedback">Este campo es requerido.</div>
+                            </div>
+                            <div>
+                                <label class="block mb-2">Fecha de Nacimiento</label>
+                                <input type="date" name="fechaNacimiento" id="fechaNacimiento" class="form-input">
+                            </div>
+                            <div>
+                                <label class="block mb-2">Fecha de Fallecimiento</label>
+                                <input type="date" name="fechaFallecimiento" id="fechaFallecimiento" class="form-input">
+                            </div>
+                            <div>
+                                <label class="block mb-2">Edad</label>
+                                <input type="number" name="edad" id="edad" class="form-input bg-gray-100" readonly>
+                            </div>
+                            <div>
+                                <label class="block mb-2">Sexo</label>
+                                <select name="sexo" class="form-select">
+                                    <option value="">Seleccione</option>
+                                    <option>Masculino</option>
+                                    <option>Femenino</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block mb-2">Situación Conyugal</label>
+                                <select name="situacionConyugal" class="form-select">
+                                    <option value="">Seleccione</option>
+                                    <option>Soltero</option>
+                                    <option>Casado</option>
+                                    <option>Unión Libre</option>
+                                    <option>Viudo(a)</option>
+                                    <option>Divorciado(a)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="md:col-span-3">
+                        <h3 class="font-semibold text-lg text-lat-gold mb-4">Datos del Titular</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block mb-2">Nombre del Titular</label>
+                                <input type="text" name="nombreTitular" class="form-input">
+                            </div>
+                            <div>
+                                <label class="block mb-2">Parentesco</label>
+                                <select name="parentesco" class="form-select">
+                                    <option value="">Seleccione...</option>
+                                    <option>Esposo(a)</option>
+                                    <option>Hijo(a)</option>
+                                    <option>Padre</option>
+                                    <option>Madre</option>
+                                    <option>Hermano(a)</option>
+                                    <option>Abuelo(a)</option>
+                                    <option>Nieto(a)</option>
+                                    <option>Tío(a)</option>
+                                    <option>Sobrino(a)</option>
+                                    <option>Pareja o Concubina(o)</option>
+                                    <option>Ninguno</option>
+                                    <option>Otro</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block mb-2">Teléfono</label>
+                                <input type="tel" name="telefono" class="form-input">
+                            </div>
+                            <div>
+                                <label class="block mb-2">Ocupación</label>
+                                <input type="text" name="ocupacion" class="form-input">
+                            </div>
+                            <div>
+                                <label class="block mb-2">Compañía</label>
+                                <input type="text" name="compania" class="form-input">
+                            </div>
+                            <div>
+                                <label class="block mb-2">Calle</label>
+                                <input type="text" name="calle" class="form-input">
+                            </div>
+                            <div>
+                                <label class="block mb-2">Número</label>
+                                <input type="text" name="numero" class="form-input">
+                            </div>
+                            <div>
+                                <label class="block mb-2">Colonia</label>
+                                <input type="text" name="colonia" class="form-input">
+                            </div>
+                            <div>
+                                <label class="block mb-2">C.P.</label>
+                                <input type="text" name="cp" class="form-input">
+                            </div>
+                            <div>
+                                <label class="block mb-2">Ciudad</label>
+                                <input type="text" name="ciudad" class="form-input">
+                            </div>
+                            <div>
+                                <label class="block mb-2">Estado</label>
+                                <select name="estado" class="form-select">
+                                    <option value="">Seleccione...</option>
+                                    <option>Aguascalientes</option><option>Baja California</option><option>Baja California Sur</option><option>Campeche</option><option>Chiapas</option><option>Chihuahua</option><option>Ciudad de México</option><option>Coahuila</option><option>Colima</option><option>Durango</option><option>Estado de México</option><option>Guanajuato</option><option>Guerrero</option><option>Hidalgo</option><option>Jalisco</option><option>Michoacán</option><option>Morelos</option><option>Nayarit</option><option>Nuevo León</option><option>Oaxaca</option><option>Puebla</option><option>Querétaro</option><option>Quintana Roo</option><option>San Luis Potosí</option><option>Sinaloa</option><option>Sonora</option><option>Tabasco</option><option>Tamaulipas</option><option>Tlaxcala</option><option>Veracruz</option><option>Yucatán</option><option>Zacatecas</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-8">
+                    <h3 class="font-semibold text-lg text-lat-gold mb-4">Documentos Presentados</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <h4 class="font-medium text-lat-black mb-2">Persona Finada</h4>
+                            <div class="flex flex-col space-y-2">
+                                <label class="flex items-center"><input type="checkbox" name="docsFinado" value="INE o ID Oficial" class="mr-2">INE o ID Oficial</label>
+                                <label class="flex items-center"><input type="checkbox" name="docsFinado" value="CURP" class="mr-2">CURP</label>
+                                <label class="flex items-center"><input type="checkbox" name="docsFinado" value="ACTA DE NACIMIENTO" class="mr-2">ACTA DE NACIMIENTO</label>
+                                <label class="flex items-center"><input type="checkbox" name="docsFinado" value="ACTA DE MATRIMONIO" class="mr-2">ACTA DE MATRIMONIO</label>
+                                <label class="flex items-center"><input type="checkbox" name="docsFinado" value="ACTA DE DEFUNCIÓN Cónyuge" class="mr-2">ACTA DE DEFUNCIÓN Cónyuge</label>
+                                <label class="flex items-center"><input type="checkbox" name="docsFinado" value="Comprobante de Domicilio del Finado" class="mr-2">Comprobante de Domicilio del Finado</label>
+                                <label class="flex items-center"><input type="checkbox" name="docsFinado" value="Comprobante de Domicilio donde Fallece" class="mr-2">Comprobante de Domicilio donde Fallece</label>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="font-medium text-lat-black mb-2">Familiar Directo</h4>
+                            <label class="flex items-center"><input type="checkbox" name="docsFamiliar" value="INE o ID Oficial" class="mr-2">INE o ID Oficial</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="modulo2" class="tab-content hidden">
+                <h2 class="section-title">Datos del Servicio</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block mb-2 required-field">Tipo de Servicio</label>
+                        <select name="tipoServicio" class="form-select" required>
+                            <option value="">Seleccione...</option>
+                            <option>VELACIÓN / CREMACIÓN</option>
+                            <option>VELACIÓN / INHUMACIÓN</option>
+                            <option>CREMACIÓN DIRECTA</option>
+                            <option>TRASLADO</option>
+                            <option>TRÁMITES / PERMISOS</option>
+                            <option>INTERNACIÓN</option>
+                            <option>VELACIÓN / TRASLADO</option>
+                            <option>INTERNACIÓN / VELACIÓN / INHUMACIÓN</option>
+                            <option>INTERNACIÓN / VELACIÓN / CREMACIÓN</option>
+                            <option>INTERNACIÓN / VELACIÓN / TRASLADO</option>
+                            <option>INTERNACIÓN / CREMACIÓN DIRECTA</option>
+                            <option>INTERNACIÓN / INHUMACIÓN DIRECTA</option>
+                            <option>INTERNACIÓN / TRASLADO</option>
+                            <option>VELACIÓN DE CENIZAS</option>
+                            <option>INHUMACIÓN DIRECTA</option>
+                            <option>EXHUMACIÓN / INHUMACIÓN</option>
+                            <option>EXHUMACIÓN / CREMACIÓN</option>
+                            <option>OTROS</option>
+                        </select>
+                        <div class="invalid-feedback">Este campo es requerido.</div>
+                    </div>
+                    <div>
+                        <label class="block mb-2">Contrato PABS</label>
+                        <select name="contratoPABS" class="form-select">
+                            <option value="">Seleccione...</option>
+                            <option>Paquete IMPERIAL</option>
+                            <option>Paquete PREMIUM</option>
+                            <option>Paquete de CREMACIÓN DIRECTA</option>
+                            <option>Póliza Gratuita de CREMACIÓN</option>
+                            <option>INTERPLAZA</option>
+                            <option>NECESIDAD INMEDIATA</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block mb-2">Número de Título</label>
+                        <input type="text" name="numeroTitulo" class="form-input">
+                    </div>
+                    <div>
+                        <label class="block mb-2">Costo del Plan</label>
+                        <div class="relative">
+                            <input type="number" name="costoPlan" id="costoPlan" class="form-input pl-6" min="0" step="0.01">
+                            <span class="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400">$</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block mb-2">Abono</label>
+                        <div class="relative">
+                            <input type="number" name="abono" id="abono" class="form-input pl-6" min="0" step="0.01">
+                            <span class="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400">$</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block mb-2">Saldo Contrato</label>
+                        <div class="relative">
+                            <input type="number" name="saldoContrato" id="saldoContrato" class="form-input pl-6 bg-gray-100" readonly>
+                            <span class="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400">$</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block mb-2">¿El beneficio continuará PAGANDO?</label>
+                        <select name="continuaraPagando" class="form-select">
+                            <option value="">Seleccione...</option>
+                            <option>SI</option>
+                            <option>NO</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block mb-2">¿Utilizará Póliza de Cremación Gratuita?</label>
+                        <select name="polizaCremacionGratuita" class="form-select">
+                            <option value="">Seleccione...</option>
+                            <option>SI</option>
+                            <option>NO</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div id="modulo3" class="tab-content hidden">
+                <h2 class="section-title">Datos de Velación</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block mb-2">Tipo de Embalsamado</label>
+                        <select name="tipoEmbalsamado" class="form-select">
+                            <option value="">Seleccione...</option>
+                            <option>AMORTAJADO</option>
+                            <option>NORMAL</option>
+                            <option>CONTAGIOSO</option>
+                            <option>AUTOPSIADO</option>
+                            <option>OBESO</option>
+                            <option>COVID</option>
+                            <option>AMORTAJADO / OBESO</option>
+                            <option>NORMAL / OBESO</option>
+                            <option>CONTAGIOSO / OBESO</option>
+                            <option>AUTOPSIADO / OBESO</option>
+                            <option>COVID / OBESO</option>
+                            <option>PUTREFACTO</option>
+                            <option>ARREGLO ESTÉTICO</option>
+                            <option>OTRO</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block mb-2">Capilla</label>
+                        <select name="capilla" class="form-select">
+                            <option value="">Seleccione...</option>
+                            <option>Capilla Del CONSUELO</option>
+                            <option>Capilla MEMORIAL</option>
+                            <option>Capilla SAN JOSÉ</option>
+                            <option>Capilla RESURRECCIÓN</option>
+                            <option>Capilla SANTO CRISTO</option>
+                            <option>1er. DOMICILIO</option>
+                            <option>2do. DOMICILIO</option>
+                            <option>N/A</option>
+                            <option>S.L.R.C.</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block mb-2">Velación en Domicilio</label>
+                        <input type="text" name="velacionDomicilio" class="form-input" placeholder="Dirección de velación...">
+                    </div>
+                    <div>
+                        <label class="block mb-2">Fecha de Velación</label>
+                        <input type="date" name="fechaVelacion" class="form-input">
+                    </div>
+                    <div>
+                        <label class="block mb-2">Horario de Velación</label>
+                        <select name="horarioVelacion" class="form-select">
+                            <option value="">Seleccione...</option>
+                            <option>5:00 PM a 11:00 PM</option>
+                            <option>6:00 PM a 12:00 AM</option>
+                            <option>6:30 PM a 12:30 AM</option>
+                            <option>7:00 PM a 1:00 AM</option>
+                            <option>7:30 PM a 1:30 AM</option>
+                            <option>8:00 PM a 2:00 AM</option>
+                            <option>8:30 PM a 2:30 AM</option>
+                            <option>9:00 PM a 3:00 PM</option>
+                            <option>9:00 AM</option>
+                            <option>10:00 AM</option>
+                            <option>11:00 AM</option>
+                            <option>12:00 PM</option>
+                            <option>1:00 PM</option>
+                            <option>2:00 PM</option>
+                            <option>3:00 PM</option>
+                            <option>4:00 PM</option>
+                            <option>5:00 PM</option>
+                            <option>6:00 PM</option>
+                            <option>7:00 PM</option>
+                            <option>8:00 PM</option>
+                            <option>9:00 PM</option>
+                            <option>10:00 PM</option>
+                            <option>11:00 PM</option>
+                            <option>12:00 AM</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block mb-2">Tipo de Cafetería</label>
+                        <select name="tipoCafeteria" class="form-select">
+                            <option value="">Seleccione...</option>
+                            <option>SENCILLA</option>
+                            <option>BÁSICA</option>
+                            <option>PREMIUM</option>
+                            <option>SENCILLA DOMICILIO</option>
+                            <option>BÁSICA DOMICILIO</option>
+                            <option>PREMIUM DOMICILIO</option>
+                            <option>SIN CAFETERÍA</option>
+                            <option>N/A</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div id="modulo4" class="tab-content hidden">
+                <h2 class="section-title">Destino Final</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="col-span-1 md:col-span-3">
+                        <label class="block mb-2 required-field">Seleccionar Destino Final</label>
+                        <select name="destinoFinal" id="destinoFinal" class="form-select" required>
+                            <option value="">Seleccione...</option>
+                            <option>INHUMACIÓN</option>
+                            <option>CREMACIÓN</option>
+                            <option>TRASLADO</option>
+                        </select>
+                        <div class="invalid-feedback">Este campo es requerido.</div>
+                    </div>
+                </div>
+                <div id="inhumacionFields" class="hidden mt-8">
+                    <h3 class="font-semibold text-lg text-lat-gold mb-4">Datos para Inhumación</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div>
+                            <label class="block mb-2">Cementerio</label>
+                            <select name="cementerio" class="form-select">
+                                <option value="">Seleccione...</option>
+                                <option>PANTEÓN JARDINES DEL PARAÍSO</option><option>PANTEÓN JARDINES DEL DESIERTO</option><option>PANTEÓN JARDÍN DESCANSO ETERNO</option><option>JARDÍN DE LA ESPERANZA</option><option>PANTEÓN CENTINELA</option><option>PANTEÓN MUNICIPAL 1</option><option>PANTEÓN MUNICIPAL 2</option><option>PANTEÓN LA HERRADURA</option><option>PANTEÓN COLONIAS NUEVAS</option><option>PANTEÓN EJIDO CUERNAVACA</option><option>PANTEÓN LA PUERTA</option><option>PANTEÓN SONORA</option><option>PANTEÓN HECHICERA</option><option>PANTEÓN EJIDAL MORELOS</option><option>PANTEÓN EJIDO CULIACÁN</option><option>PANTEÓN EJIDAL ISLAS AGRARIAS A</option><option>PANTEÓN EJIDAL ISLAS AGRARIAS B</option><option>PANTEÓN EJIDAL PAREDONES</option><option>PANTEÓN EJIDO 57</option><option>PANTEÓN BATAQUEZ</option><option>OTRO</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Fecha de Sepultura</label>
+                            <input type="date" name="fechaSepultura" class="form-input">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Horario de Sepultura</label>
+                            <input type="time" name="horarioSepultura" class="form-input">
+                        </div>
+                        <div class="col-span-full">
+                            <h4 class="font-medium text-lat-black mb-2">Ataúd</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div>
+                                    <label class="block mb-2">Tipo</label>
+                                    <select name="ataudTipo" class="form-select">
+                                        <option value="">Seleccione...</option>
+                                        <option>Presentación</option>
+                                        <option>Inhumación</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block mb-2">Material</label>
+                                    <select name="ataudMaterial" class="form-select">
+                                        <option value="">Seleccione...</option>
+                                        <option>Metálico</option>
+                                        <option>Madera</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block mb-2">Medida</label>
+                                    <select name="ataudMedida" class="form-select">
+                                        <option value="">Seleccione...</option>
+                                        <option>METÁLICO IMPERIAL (Normal)</option>
+                                        <option>METÁLICO GAMA MEDIA (Normal)</option>
+                                        <option>METÁLICO INFANTIL</option>
+                                        <option>JUMBO Jr METÁLICO</option>
+                                        <option>JUMBO METÁLICO</option>
+                                        <option>PRESENTACIÓN</option>
+                                        <option>MADERA BÁSICO (Normal)</option>
+                                        <option>MADERA GAMA MEDIA (Normal)</option>
+                                        <option>MADERA GAMA ALTA (Normal)</option>
+                                        <option>ATAÚD JUMBO MADERA</option>
+                                        <option>NO APLICA</option>
+                                        <option>SIN ATAÚD</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block mb-2">Color</label>
+                                    <input type="text" name="ataudColor" class="form-input">
+                                </div>
+                                <div>
+                                    <label class="block mb-2">Código</label>
+                                    <input type="text" name="ataudCodigo" class="form-input">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="cremacionFields" class="hidden mt-8">
+                    <h3 class="font-semibold text-lg text-lat-gold mb-4">Datos para Cremación</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div>
+                            <label class="block mb-2">Crematorio</label>
+                            <input type="text" name="crematorio" class="form-input">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Destino Final de las Cenizas</label>
+                            <input type="text" name="destinoCenizas" class="form-input">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Fecha de Cremación</label>
+                            <input type="date" name="fechaCremacion" class="form-input">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Horario de Cremación</label>
+                            <input type="time" name="horarioCremacion" class="form-input">
+                        </div>
+                        <div class="col-span-full">
+                            <h4 class="font-medium text-lat-black mb-2">Urna</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div>
+                                    <label class="block mb-2">Tipo</label>
+                                    <select name="urnaTipo" class="form-select">
+                                        <option value="">Seleccione...</option>
+                                        <option>MADERA BÁSICA</option>
+                                        <option>MADERA</option>
+                                        <option>MÁRMOL</option>
+                                        <option>IMITACIÓN MÁRMOL</option>
+                                        <option>ACERO INOXIDABLE</option>
+                                        <option>BIODEGRADABLE</option>
+                                        <option>OTRO</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block mb-2">Color</label>
+                                    <input type="text" name="urnaColor" class="form-input">
+                                </div>
+                                <div>
+                                    <label class="block mb-2">Código</label>
+                                    <input type="text" name="urnaCodigo" class="form-input">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="trasladoFields" class="hidden mt-8">
+                    <h3 class="font-semibold text-lg text-lat-gold mb-4">Datos para Traslado</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block mb-2">Destino</label>
+                            <input type="text" name="trasladoDestino" class="form-input">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="modulo5" class="tab-content hidden">
+                <h2 class="section-title">Información y Servicios Adicionales</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div>
+                            <label class="block mb-2">Video Memorial</label>
+                            <select name="videoMemorial" class="form-select">
+                                <option value="">Seleccione...</option>
+                                <option>SI</option>
+                                <option>NO</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Liga de Facebook</label>
+                            <input type="text" name="ligaFacebook" class="form-input">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Esquelas</label>
+                            <input type="number" name="esquelasCantidad" class="form-input" placeholder="Cantidad">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Imagen Esquelas</label>
+                            <input type="text" name="esquelasImagen" class="form-input">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Oración Esquelas</label>
+                            <input type="text" name="esquelasOracion" class="form-input">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Arreglo Floral</label>
+                            <select name="arregloFloral" class="form-select">
+                                <option value="">Seleccione...</option>
+                                <option>SI</option>
+                                <option>NO</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Tipo de Arreglo</label>
+                            <select name="tipoArreglo" class="form-select">
+                                <option value="">Seleccione...</option>
+                                <option>CUBRECAJA DE 12 ROSAS</option>
+                                <option>CUBRECAJA DE 24 ROSAS</option>
+                                <option>CUBRECAJA DE 50 ROSAS</option>
+                                <option>CUBRECAJA ESPECIAL</option>
+                                <option>CORONA DE 12 ROSAS</option>
+                                <option>CORONA DE 24 ROSAS</option>
+                                <option>CORONA DE 50 ROSAS</option>
+                                <option>CORONA JUMBO</option>
+                                <option>ARREGLO ESPECIAL</option>
+                                <option>OTRO</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Color de Rosas</label>
+                            <input type="text" name="colorRosas" class="form-input">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Texto del Listón</label>
+                            <input type="text" name="textoListon" class="form-input">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Servicio Religioso</label>
+                            <input type="text" name="religion" class="form-input" placeholder="Religión">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Misa</label>
+                            <select name="misa" class="form-select">
+                                <option value="">Seleccione...</option>
+                                <option>SI</option>
+                                <option>NO</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Fecha de Misa</label>
+                            <input type="date" name="fechaMisa" class="form-input">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Hora de Misa</label>
+                            <input type="time" name="horaMisa" class="form-input">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Parroquia / Iglesia</label>
+                            <input type="text" name="parroquia" class="form-input">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Servicio de Escolta</label>
+                            <select name="servicioEscolta" class="form-select">
+                                <option value="">Seleccione...</option>
+                                <option>SI</option>
+                                <option>NO</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex flex-col md:flex-row justify-between items-center mt-6 no-print">
+                <div class="flex space-x-2">
+                    <button type="button" id="prevBtn" class="btn-secondary btn-action" style="display: none;"><i class="fas fa-arrow-left mr-2"></i>Anterior</button>
+                    <button type="button" id="nextBtn" class="btn-secondary btn-action"><i class="fas fa-arrow-right mr-2"></i>Siguiente</button>
+                </div>
+                <div class="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2 mt-4 md:mt-0">
+                    <button type="button" id="saveBtn" class="btn-primary btn-action"><i class="fas fa-save mr-2"></i>Guardar Atención</button>
+                    <button type="button" id="exportExcelBtn" class="btn-secondary btn-action"><i class="fas fa-file-excel mr-2"></i>Exportar Excel</button>
+                    <button type="button" id="exportPdfBtn" class="btn-secondary btn-action"><i class="fas fa-file-pdf mr-2"></i>Exportar PDF</button>
+                    <button type="button" id="clearBtn" class="btn-secondary btn-action"><i class="fas fa-broom mr-2"></i>Limpiar</button>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div id="messageBox" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-white p-6 rounded-lg shadow-xl max-w-sm w-full text-center">
+            <p id="messageText" class="text-lat-black text-lg mb-6"></p>
+            <div id="messageButtons" class="flex justify-center space-x-4">
+                 <button id="closeMessageBtn" class="btn-primary btn-action">Aceptar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = 'YOUR_GOOGLE_APPS_SCRIPT_URL';
+    const tabContents = document.querySelectorAll('.tab-content');
+    const tabNavLinks = document.querySelectorAll('.tab-link');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const messageBox = document.getElementById('messageBox');
+    const messageText = document.getElementById('messageText');
+    const messageButtons = document.getElementById('messageButtons');
+    let currentTab = 0;
+
+    function showMessage(text) {
+        messageText.textContent = text;
+        messageButtons.innerHTML = '<button id="closeMessageBtn" class="btn-primary btn-action">Aceptar</button>';
+        document.getElementById('closeMessageBtn').onclick = () => messageBox.classList.add('hidden');
+        messageBox.classList.remove('hidden');
+    }
+
+    function showConfirmation(text, onConfirm) {
+        messageText.textContent = text;
+        messageButtons.innerHTML = `
+            <button id="cancelBtn" class="btn-secondary btn-action">Cancelar</button>
+            <button id="confirmBtn" class="btn-primary btn-action">Confirmar</button>
+        `;
+        document.getElementById('confirmBtn').onclick = () => {
+            messageBox.classList.add('hidden');
+            onConfirm();
+        };
+        document.getElementById('cancelBtn').onclick = () => messageBox.classList.add('hidden');
+        messageBox.classList.remove('hidden');
+    }
+
+    function showTab(n) {
+        tabContents.forEach(tab => tab.classList.add('hidden'));
+        tabContents[n].classList.remove('hidden');
+        tabContents[n].classList.add('block');
+        tabNavLinks.forEach((link) => link.classList.remove('active'));
+        tabNavLinks[n].classList.add('active');
+        prevBtn.style.display = (n === 0) ? 'none' : 'inline-flex';
+        nextBtn.style.display = (n === tabContents.length - 1) ? 'none' : 'inline-flex';
+    }
+
+    function changeTab(step) {
+        if (step > 0 && !validateCurrentTab()) {
+            showMessage("Por favor, complete los campos requeridos en esta sección antes de continuar.");
+            return;
+        }
+        const newTab = currentTab + step;
+        if (newTab >= 0 && newTab < tabContents.length) {
+            currentTab = newTab;
+            showTab(currentTab);
+        }
+    }
+
+    document.getElementById('destinoFinal').addEventListener('change', (e) => {
+        const value = e.target.value;
+        ['inhumacionFields', 'cremacionFields', 'trasladoFields'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        if (value === 'INHUMACIÓN') document.getElementById('inhumacionFields').classList.remove('hidden');
+        else if (value === 'CREMACIÓN') document.getElementById('cremacionFields').classList.remove('hidden');
+        else if (value === 'TRASLADO') document.getElementById('trasladoFields').classList.remove('hidden');
+    });
+
+    function calcularEdad() {
+        const fnac = document.getElementById('fechaNacimiento').value;
+        const ffal = document.getElementById('fechaFallecimiento').value;
+        if (fnac && ffal) {
+            const birthDate = new Date(fnac);
+            const deathDate = new Date(ffal);
+            let age = deathDate.getFullYear() - birthDate.getFullYear();
+            const m = deathDate.getMonth() - birthDate.getMonth();
+            if (m < 0 || (m === 0 && deathDate.getDate() < birthDate.getDate())) {
+                age--;
+            }
+            document.getElementById('edad').value = age >= 0 ? age : '';
+        }
+    }
+
+    function calcularSaldo() {
+        const costo = parseFloat(document.getElementById('costoPlan').value) || 0;
+        const abono = parseFloat(document.getElementById('abono').value) || 0;
+        document.getElementById('saldoContrato').value = (costo - abono).toFixed(2);
+    }
+    
+    function validateCurrentTab() {
+        return validateInputs(tabContents[currentTab].querySelectorAll('[required]'));
+    }
+
+    function validateAllForms() {
+        return validateInputs(document.querySelectorAll('#mainForm [required]'));
+    }
+
+    function validateInputs(inputs) {
+        let allValid = true;
+        inputs.forEach(input => {
+            const feedback = input.nextElementSibling;
+            if (!input.value.trim()) {
+                input.classList.add('invalid-input');
+                if (feedback && feedback.classList.contains('invalid-feedback')) feedback.style.display = 'block';
+                allValid = false;
+            } else {
+                input.classList.remove('invalid-input');
+                if (feedback && feedback.classList.contains('invalid-feedback')) feedback.style.display = 'none';
+            }
+        });
+        return allValid;
+    }
+
+    function getFormData() {
+        const formData = {};
+        const form = document.getElementById('mainForm');
+        new FormData(form).forEach((value, key) => {
+            const element = form.querySelector(`[name="${key}"]`);
+            if (element && element.type === 'checkbox') {
+                if (!formData[key]) formData[key] = [];
+                formData[key].push(value);
+            } else {
+                formData[key] = value;
+            }
+        });
+        Object.keys(formData).forEach(key => {
+            if (Array.isArray(formData[key])) {
+                formData[key] = formData[key].join(', ');
+            }
+        });
+        return formData;
+    }
+
+    async function guardarAtencion() {
+        if (!validateAllForms()) {
+            showMessage("Por favor, complete todos los campos requeridos antes de guardar.");
+            return;
+        }
+
+        const formData = getFormData();
+        formData.folio = `S-${Date.now()}`;
+        document.getElementById('folioGenerado').textContent = formData.folio;
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Guardando...';
+
+        try {
+            const response = await fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: JSON.stringify(formData),
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                mode: 'no-cors'
+            });
+            showMessage(`Atención guardada exitosamente. Folio: ${formData.folio}`);
+            limpiarFormulario();
+        } catch (error) {
+            console.error("Error al guardar en Google Sheets: ", error);
+            showMessage("Ocurrió un error al guardar los datos. Por favor, inténtelo de nuevo.");
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="fas fa-save mr-2"></i>Guardar Atención';
+        }
+    }
+
+    function limpiarFormulario() {
+        document.getElementById('mainForm').reset();
+        document.getElementById('folioGenerado').textContent = 'Aún no se ha asignado un folio';
+        document.querySelectorAll('.invalid-input').forEach(el => el.classList.remove('invalid-input'));
+        document.querySelectorAll('.invalid-feedback').forEach(el => el.style.display = 'none');
+        ['inhumacionFields', 'cremacionFields', 'trasladoFields'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        currentTab = 0;
+        showTab(currentTab);
+    }
+    
+    function exportarExcel() {
+        const data = [getFormData()];
+        const worksheet = XLSX.utils.json_to_sheet(data);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Atencion');
+        XLSX.writeFile(workbook, `atencion_${Date.now()}.xlsx`);
+    }
+
+    function exportarPDF() {
+        const printContent = document.querySelector('.print-area');
+        tabContents.forEach(tab => tab.classList.remove('hidden'));
+        html2canvas(printContent, { scale: 2 }).then(canvas => {
+            const { jsPDF } = window.jspdf;
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            pdf.save(`ficha-atencion_${Date.now()}.pdf`);
+            showTab(currentTab);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        prevBtn.addEventListener('click', () => changeTab(-1));
+        nextBtn.addEventListener('click', () => changeTab(1));
+        tabNavLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                const newIndex = parseInt(e.currentTarget.dataset.tabIndex);
+                if (newIndex > currentTab && !validateCurrentTab()) {
+                    showMessage("Por favor, complete los campos requeridos para avanzar.");
+                    return;
+                }
+                currentTab = newIndex;
+                showTab(currentTab);
+            });
+        });
+        document.getElementById('fechaNacimiento').addEventListener('change', calcularEdad);
+        document.getElementById('fechaFallecimiento').addEventListener('change', calcularEdad);
+        document.getElementById('costoPlan').addEventListener('input', calcularSaldo);
+        document.getElementById('abono').addEventListener('input', calcularSaldo);
+        saveBtn.addEventListener('click', guardarAtencion);
+        document.getElementById('exportExcelBtn').addEventListener('click', exportarExcel);
+        document.getElementById('exportPdfBtn').addEventListener('click', exportarPDF);
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            showConfirmation("¿Está seguro de que desea limpiar todos los campos del formulario?", limpiarFormulario);
+        });
+        showTab(currentTab);
+    });
+</script>
+</body>
+</html>
+
+
+
+Google Apps Script:code.gs
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var data = JSON.parse(e.postData.contents);
+    var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    var rowData = headers.map(function(header) {
+      return data[header] || '';
+    });
+    sheet.appendRow(rowData);
+    
+    return ContentService.createTextOutput(JSON.stringify({ status: 'success', folio: data.folio })).setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: error.toString() })).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function setup() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var headers = [
+    "folio", "fechaAtencion", "nombreFinado", "lugarDefuncion", "fechaNacimiento", "fechaFallecimiento", "edad",
+    "sexo", "situacionConyugal", "nombreTitular", "parentesco", "telefono", "ocupacion", "compania", "calle",
+    "numero", "colonia", "cp", "ciudad", "estado", "docsFinado", "docsFamiliar", "tipoServicio", "contratoPABS",
+    "numeroTitulo", "costoPlan", "abono", "saldoContrato", "continuaraPagando", "polizaCremacionGratuita",
+    "tipoEmbalsamado", "capilla", "velacionDomicilio", "fechaVelacion", "horarioVelacion", "tipoCafeteria",
+    "destinoFinal", "cementerio", "fechaSepultura", "horarioSepultura", "ataudTipo", "ataudMaterial", "ataudMedida",
+    "ataudColor", "ataudCodigo", "crematorio", "destinoCenizas", "fechaCremacion", "horarioCremacion",
+    "urnaTipo", "urnaColor", "urnaCodigo", "trasladoDestino", "videoMemorial", "ligaFacebook",
+    "esquelasCantidad", "esquelasImagen", "esquelasOracion", "arregloFloral", "tipoArreglo", "colorRosas",
+    "textoListon", "religion", "misa", "fechaMisa", "horaMisa", "parroquia", "servicioEscolta"
+  ];
+  sheet.appendRow(headers);
+}
